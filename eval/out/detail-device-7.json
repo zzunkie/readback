@@ -1,0 +1,522 @@
+{
+ "summary": {
+  "slides": 22,
+  "tables": {
+   "all": 12,
+   "kept": 11,
+   "keptAllRight": 11,
+   "keptSwapped": 0
+  },
+  "printedValuesRight": "186 of 201",
+  "valuesReadFromAxisRight": "9 of 25",
+  "slidesFullyRight": 14,
+  "seconds": {
+   "median": 3.2,
+   "max": 11.1
+  }
+ },
+ "rows": [
+  {
+   "id": "s21",
+   "error": "timeout"
+  },
+  {
+   "id": "s22",
+   "kind": "table",
+   "wrong": [],
+   "shape": [
+    5,
+    4,
+    [
+     5
+    ]
+   ],
+   "first": "[\"Billing\",\"616\",\"506\",\"243\",\"863\"]",
+   "ms": 11061,
+   "cells": 16,
+   "whole": true
+  },
+  {
+   "id": "s23",
+   "kind": "table",
+   "wrong": [],
+   "shape": [
+    5,
+    4,
+    [
+     5
+    ]
+   ],
+   "first": "[\"Engineering\",\"847\",\"562\",\"240\",\"475\"]",
+   "ms": 4835,
+   "cells": 16,
+   "whole": true
+  },
+  {
+   "id": "s24",
+   "kind": "table",
+   "wrong": [],
+   "shape": [
+    5,
+    4,
+    [
+     5
+    ]
+   ],
+   "first": "[\"Free\",\"74.4\",\"23.2\",\"15.9\",\"81.5\"]",
+   "ms": 5342,
+   "cells": 16,
+   "whole": true
+  },
+  {
+   "id": "s25",
+   "kind": "table",
+   "wrong": [],
+   "shape": [
+    5,
+    4,
+    [
+     5
+    ]
+   ],
+   "first": "[\"North America\",\"288\",\"323\",\"819\",\"314\"]",
+   "ms": 5221,
+   "cells": 16,
+   "whole": true
+  },
+  {
+   "id": "s26",
+   "kind": "table",
+   "wrong": [],
+   "shape": [
+    5,
+    4,
+    [
+     5
+    ]
+   ],
+   "first": "[\"Billing\",\"593\",\"868\",\"708\",\"936\"]",
+   "ms": 5491,
+   "cells": 16,
+   "whole": true
+  },
+  {
+   "id": "s27",
+   "kind": "table",
+   "wrong": [],
+   "shape": [
+    5,
+    4,
+    [
+     5
+    ]
+   ],
+   "first": "[\"Engineering\",\"21.2\",\"27.1\",\"35.7\",\"9.4\"]",
+   "ms": 5317,
+   "cells": 16,
+   "whole": true
+  },
+  {
+   "id": "s28",
+   "kind": "table",
+   "wrong": [],
+   "shape": [
+    5,
+    4,
+    [
+     5
+    ]
+   ],
+   "first": "[\"Free\",\"159\",\"820\",\"379\",\"308\"]",
+   "ms": 3244,
+   "cells": 16,
+   "whole": true
+  },
+  {
+   "id": "s29",
+   "kind": "table",
+   "wrong": [],
+   "shape": [
+    5,
+    4,
+    [
+     5
+    ]
+   ],
+   "first": "[\"North America\",\"740\",\"201\",\"869\",\"352\"]",
+   "ms": 3386,
+   "cells": 16,
+   "whole": true
+  },
+  {
+   "id": "s30",
+   "kind": "table",
+   "wrong": [],
+   "shape": [
+    5,
+    4,
+    [
+     5
+    ]
+   ],
+   "first": "[\"Billing\",\"81.9\",\"14.8\",\"94.1\",\"17.6\"]",
+   "ms": 3438,
+   "cells": 16,
+   "whole": true
+  },
+  {
+   "id": "s31",
+   "kind": "table",
+   "wrong": [],
+   "shape": [
+    5,
+    4,
+    [
+     5
+    ]
+   ],
+   "first": "[\"Engineering\",\"942\",\"698\",\"597\",\"202\"]",
+   "ms": 3149,
+   "cells": 16,
+   "whole": true
+  },
+  {
+   "id": "s32",
+   "kind": "table",
+   "wrong": [],
+   "shape": [
+    5,
+    4,
+    [
+     5
+    ]
+   ],
+   "first": "[\"Free\",\"177\",\"639\",\"521\",\"536\"]",
+   "ms": 3200,
+   "cells": 16,
+   "whole": true
+  },
+  {
+   "id": "s33",
+   "kind": "chart",
+   "wrong": [
+    [
+     "Mon",
+     478,
+     null
+    ],
+    [
+     "Tue",
+     25,
+     null
+    ],
+    [
+     "Wed",
+     427,
+     null
+    ],
+    [
+     "Thu",
+     424,
+     null
+    ],
+    [
+     "Fri",
+     41,
+     null
+    ]
+   ],
+   "shape": [
+    5,
+    5,
+    [
+     1
+    ]
+   ],
+   "first": "[\"478\"]",
+   "ms": 3146,
+   "cells": 0,
+   "whole": false
+  },
+  {
+   "id": "s34",
+   "kind": "chart",
+   "wrong": [
+    [
+     "Alpha",
+     4.4,
+     null
+    ],
+    [
+     "Beta",
+     1.4,
+     null
+    ],
+    [
+     "Gamma",
+     5.1,
+     null
+    ],
+    [
+     "Delta",
+     1,
+     null
+    ],
+    [
+     "Omega",
+     3.6,
+     null
+    ]
+   ],
+   "shape": [
+    6,
+    1,
+    [
+     6
+    ]
+   ],
+   "first": "[\"\",\"3.5\",\"1.3\",\"5.1\",\"1.2\",\"3.7\"]",
+   "ms": 1965,
+   "cells": 0,
+   "whole": true
+  },
+  {
+   "id": "s35",
+   "kind": "chart",
+   "wrong": [],
+   "shape": [
+    2,
+    5,
+    [
+     2
+    ]
+   ],
+   "first": "[\"2022\",\"121\"]",
+   "ms": 3739,
+   "cells": 0,
+   "whole": true
+  },
+  {
+   "id": "s36",
+   "kind": "chart",
+   "wrong": [],
+   "shape": [
+    2,
+    5,
+    [
+     2
+    ]
+   ],
+   "first": "[\"v1.0\",\"4.0\"]",
+   "ms": 4267,
+   "cells": 0,
+   "whole": true
+  },
+  {
+   "id": "s37",
+   "kind": "chart",
+   "wrong": [
+    [
+     "Mon",
+     295,
+     null
+    ],
+    [
+     "Tue",
+     272,
+     null
+    ],
+    [
+     "Wed",
+     65,
+     null
+    ],
+    [
+     "Thu",
+     149,
+     null
+    ],
+    [
+     "Fri",
+     24,
+     null
+    ]
+   ],
+   "shape": [
+    5,
+    1,
+    [
+     5
+    ]
+   ],
+   "first": "[\"295\",\"272\",\"65\",\"149\",\"24\"]",
+   "ms": 2601,
+   "cells": 0,
+   "whole": true
+  },
+  {
+   "id": "s38",
+   "kind": "chart",
+   "wrong": [
+    [
+     "Alpha",
+     2,
+     null
+    ],
+    [
+     "Beta",
+     3.4,
+     null
+    ],
+    [
+     "Gamma",
+     3.2,
+     null
+    ],
+    [
+     "Delta",
+     5.3,
+     null
+    ],
+    [
+     "Omega",
+     9.4,
+     null
+    ]
+   ],
+   "shape": [
+    6,
+    5,
+    [
+     1
+    ]
+   ],
+   "first": "[\"2.4\"]",
+   "ms": 2645,
+   "cells": 0,
+   "whole": false
+  },
+  {
+   "id": "s39",
+   "kind": "chart",
+   "wrong": [],
+   "shape": [
+    2,
+    5,
+    [
+     2
+    ]
+   ],
+   "first": "[\"2022\",\"274\"]",
+   "ms": 2536,
+   "cells": 0,
+   "whole": true
+  },
+  {
+   "id": "s40",
+   "kind": "chart",
+   "wrong": [
+    [
+     "v2.1",
+     4.8,
+     "3.7"
+    ]
+   ],
+   "shape": [
+    2,
+    5,
+    [
+     2
+    ]
+   ],
+   "first": "[\"v1.0\",\"5.4\"]",
+   "ms": 2050,
+   "cells": 0,
+   "whole": true
+  },
+  {
+   "id": "s41",
+   "kind": "chart",
+   "wrong": [
+    [
+     "Mon",
+     467,
+     null
+    ],
+    [
+     "Tue",
+     332,
+     null
+    ],
+    [
+     "Wed",
+     29,
+     null
+    ],
+    [
+     "Thu",
+     112,
+     null
+    ],
+    [
+     "Fri",
+     380,
+     null
+    ]
+   ],
+   "shape": [
+    6,
+    1,
+    [
+     6
+    ]
+   ],
+   "first": "[\" \",\"467\",\"332\",\"29\",\"112\",\"380\"]",
+   "ms": 1794,
+   "cells": 0,
+   "whole": true
+  },
+  {
+   "id": "s42",
+   "kind": "chart",
+   "wrong": [
+    [
+     "Alpha",
+     7.6,
+     null
+    ],
+    [
+     "Beta",
+     7,
+     null
+    ],
+    [
+     "Gamma",
+     7.6,
+     null
+    ],
+    [
+     "Delta",
+     4.2,
+     null
+    ],
+    [
+     "Omega",
+     0.9,
+     null
+    ]
+   ],
+   "shape": [
+    6,
+    1,
+    [
+     6
+    ]
+   ],
+   "first": "[\"Churn rate by cohort, percent\",\"7.6\",\"5.7\",\"7.6\",\"3.9\",\"1.6\"]",
+   "ms": 1988,
+   "cells": 0,
+   "whole": true
+  }
+ ]
+}

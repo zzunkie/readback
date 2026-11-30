@@ -83,23 +83,41 @@ const DETAIL_SCHEMA = {
   },
   required: ['summary', 'columns', 'rows', 'steps'],
 };
+const DETAIL_PROMPT = 'This is a frame from a screen shared in a video meeting. A blind participant needs its table, chart or diagram as data. Copy numbers exactly as printed; do not round printed values.';
 export async function describeDetail(base64) {
   const model = getGenerativeModel(ai, { mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams: { model: DEEP_MODEL, generationConfig: { responseMimeType: 'application/json', responseSchema: DETAIL_SCHEMA, thinkingConfig: { thinkingLevel: 'low' } } } }, { timeout: 60000 });
-  const result = await model.generateContent(['This is a frame from a screen shared in a video meeting. A blind participant needs its table, chart or diagram as data. Copy numbers exactly as printed; do not round printed values.', image(base64)]);
+  const result = await model.generateContent([DETAIL_PROMPT, image(base64)]);
   return { ...parse(result.response.text()), source: 'in_cloud' };
+}
+// Gemini Nano sometimes lists the row labels among the column headers, or leaves out the header of
+// the label column when that corner of the table is blank. Both are put right here, so the headers
+// line up with the cells; the cell values are not touched.
+function tidyHeaders(d) {
+  const width = d.rows?.[0]?.length; if (!width || !d.rows.every((r) => r.length === width)) return d;
+  const labels = new Set(d.rows.map((r) => r[0])); let columns = d.columns || [];
+  if (columns.length > width) columns = columns.filter((c) => !labels.has(c));
+  if (columns.length === width - 1) columns = ['', ...columns];
+  return { ...d, columns };
+}
+// The same schema on the device, for meetings whose screens must not leave the machine.
+export async function describeDetailOnDevice(base64, signal) {
+  const stop = limit(15, signal); let result;
+  try { result = await within(reader(DETAIL_SCHEMA, 'device', stop.signal).generateContent([DETAIL_PROMPT, image(base64)], { signal: stop.signal }), 15); } finally { stop.abort(); }
+  return { ...tidyHeaders(parse(result.response.text())), source: 'on_device' };
 }
 
 // Questions about the current screen. Online they go to the larger cloud model with the current
-// frame and, when there is one, the previous frame. Offline the same call falls back to the
-// on-device model, which sees only the current frame.
-export async function ask(question, base64, previous, onText) {
+// frame, the previous frame when there is one, and the text and data Readback has already
+// collected from earlier screens, so a question can reach back ("compare this with the table on
+// screen 3"). Offline the same call falls back to the on-device model, which sees only the current frame.
+export async function ask(question, base64, previous, onText, earlier = '') {
   const model = getGenerativeModel(ai, {
     mode: InferenceMode.PREFER_IN_CLOUD,
     inCloudParams: { model: DEEP_MODEL, generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } },
     onDeviceParams: { createOptions: IMAGE_INPUT },
   }, { timeout: 60000 });
   const online = navigator.onLine;
-  const parts = [`You are helping a blind participant in a video meeting. They cannot see the shared screen. Answer their question about it in one to three plain sentences, with exact numbers and names from the screen. If the screen does not show the answer, say so.${online && previous ? ' The first image is the previous screen and the second image is the current screen.' : ''}\n\nQuestion: ${question}`];
+  const parts = [`You are helping a blind participant in a video meeting. They cannot see the shared screen. Answer their question about it in one to three plain sentences, with exact numbers and names from the screen. If the screen does not show the answer, say so.${online && previous ? ' The first image is the previous screen and the second image is the current screen.' : ''}${online && earlier ? ` If the question is about an earlier screen, answer from the notes below and say which screen the answer comes from.\n\nNotes from the screens shown so far:\n${earlier}` : ''}\n\nQuestion: ${question}`];
   if (online && previous) parts.push(image(previous));
   parts.push(image(base64));
   const result = await model.generateContentStream(parts);

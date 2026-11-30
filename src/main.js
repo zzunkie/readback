@@ -1,11 +1,11 @@
-import { deviceStatus, downloadDeviceModel, warmUp, readHeadWithFallback, readLines, describeDetail, ask, writeNotes } from './models.js';
+import { deviceStatus, downloadDeviceModel, warmUp, readHeadWithFallback, readLines, describeDetail, describeDetailOnDevice, ask, writeNotes } from './models.js';
 import { watch, grab } from './watch.js';
 import { sampleMeeting } from './sample.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main');
-const state = { status: 'checking', speak: true, auto: true, full: true, where: 'device', screens: [], stats: { samples: 0, device: 0, cloud: 0, keptBytes: 0, sentBytes: 0 }, session: null };
+const state = { status: 'checking', speak: true, auto: true, full: true, local: false, where: 'device', screens: [], stats: { samples: 0, device: 0, cloud: 0, keptBytes: 0, sentBytes: 0 }, session: null };
 const KIND = { text: 'Text', table: 'Table', chart: 'Chart', diagram: 'Diagram', code: 'Code', photo: 'Picture', other: 'Screen' };
 const NEEDS_DETAIL = ['table', 'chart', 'diagram'];
 
@@ -36,6 +36,7 @@ function home() {
       <label><input type="checkbox" id="speak"${state.speak ? ' checked' : ''}> Speak announcements aloud (turn off if your screen reader is running)</label>
       <label><input type="checkbox" id="full"${state.full ? ' checked' : ''}> Read body text on each screen in addition to its title</label>
       <label><input type="checkbox" id="auto"${state.auto ? ' checked' : ''}> Describe tables, charts, and diagrams automatically in the cloud</label>
+      <label><input type="checkbox" id="local"${state.local ? ' checked' : ''}> Keep tables on this device: Gemini Nano builds each table and its frame is not uploaded</label>
     </fieldset></div>
     <aside class="how" aria-labelledby="how-h"><h2 id="how-h" style="margin-top:0">How to use it in a meeting</h2><ol>
       <li>Join your meeting in a Chrome tab or desktop meeting app.</li>
@@ -44,7 +45,7 @@ function home() {
       <li>Type a question about the current screen at any time.</li>
       <li>Press "End and write notes" to summarize and save everything that was shown.</li></ol></aside></div>
     <div id="live" class="sr" aria-live="polite" role="status"></div>`;
-  ['speak', 'full', 'auto'].forEach((k) => { $(`#${k}`).onchange = (e) => { state[k] = e.target.checked; }; });
+  ['speak', 'full', 'auto', 'local'].forEach((k) => { $(`#${k}`).onchange = (e) => { state[k] = e.target.checked; }; });
   $('#share').onclick = () => begin('share'); $('#sample').onclick = () => begin('sample');
   if ($('#download')) $('#download').onclick = async () => { state.status = 'downloading'; pill(); $('#download').disabled = true; try { await downloadDeviceModel((p) => { $('#progress').textContent = `${Math.round(p * 100)}%`; }); state.status = 'available'; } catch { state.status = await deviceStatus(); } pill(); home(); };
 }
@@ -98,10 +99,10 @@ function detailHtml(d, title) {
   if (!d) return '';
   const table = d.columns?.length && d.rows?.length ? `<table class="data"><caption>${esc(title)}</caption><thead><tr>${d.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${d.rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join('')}</tr>`).join('')}</tbody></table>` : '';
   const steps = d.steps?.length ? `<ol class="steps">${d.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : '';
-  return `<p style="margin-top:12px">${badge('in_cloud')}${esc(d.summary)}</p>${table}${steps}`;
+  return `<p style="margin-top:12px">${badge(d.source || 'in_cloud')}${esc(d.summary)}</p>${table}${steps}`;
 }
 const screenHtml = (s, n) => `<p class="title">${esc(s.title || 'Untitled screen')}</p><p>${badge(s.source)}Screen ${n} · ${KIND[s.kind] || 'Screen'}${s.seconds ? ` · read ${s.seconds.toFixed(1)} s after it settled` : ''}</p>
-  ${s.lines?.length ? `<ul class="lines">${s.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}${s.detailPending ? '<p class="stats">Describing the data in the cloud…</p>' : ''}${s.note ? `<p class="stats">${esc(s.note)}</p>` : ''}${detailHtml(s.detail, s.title)}${s.error ? `<p class="err">${esc(s.error)}</p>` : ''}`;
+  ${s.lines?.length ? `<ul class="lines">${s.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}${s.detailPending ? `<p class="stats">${s.detailPending === 'device' ? 'Building the table on this device…' : 'Describing this screen in the cloud…'}</p>` : ''}${s.note ? `<p class="stats">${esc(s.note)}</p>` : ''}${detailHtml(s.detail, s.title)}${s.error ? `<p class="err">${esc(s.error)}</p>` : ''}`;
 
 function paint() {
   const n = state.screens.length; if (!n) return;
@@ -128,16 +129,26 @@ async function onChange({ kind, frame }) {
     if (!sameScreen) { state.screens.push(s); paint(); say(`Screen ${state.screens.length}. ${head.title || 'No title'}. ${KIND[head.kind] || ''}.`, { interrupt: true }); } else s.frame = frame;
     // The cloud description does not wait for the on-device reading, and it is kept even if the
     // presenter has moved on by the time it arrives.
-    const wantsDetail = state.auto && NEEDS_DETAIL.includes(s.kind) && navigator.onLine;
+    // A table can stay on the device: Gemini Nano fills the same schema, and the result is used
+    // only when every row has one cell per column. A table that fails that check is read on the
+    // device as plain lines, so its frame is still not uploaded.
+    const cloudOk = state.auto && navigator.onLine;
+    const onDeviceTable = s.kind === 'table' && (state.local || !navigator.onLine);
+    const wantsDetail = NEEDS_DETAIL.includes(s.kind) && (cloudOk || onDeviceTable);
     if (wantsDetail && !(sameScreen && s.detail)) {
-      s.detailPending = true; paint();
-      describeDetail(frame.base64).then((d) => { s.detail = d; count('in_cloud', frame.bytes); if (current()) say(`${d.summary}${d.rows?.length ? ` The data is in a table with ${d.rows.length} rows.` : ''}${d.steps?.length ? ` ${d.steps.length} steps are listed.` : ''}`); })
-        // No connection, or the cloud did not answer: the on-device model reads the text of the
-        // screen instead, so the person still gets its contents, without the structure.
+      const whole = (d) => d.rows?.length && d.rows.every((r) => r.length === d.columns.length);
+      const local = () => describeDetailOnDevice(frame.base64, signal).then((d) => { count('on_device', frame.bytes); if (!whole(d)) throw new Error('incomplete table'); return d; });
+      const cloud = () => describeDetail(frame.base64).then((d) => { count('in_cloud', frame.bytes); return d; });
+      const plain = async (note, spoken) => { const body = await readLines(frame.base64, 'device'); count(body.source, frame.bytes); s.lines = body.lines.filter((l) => l !== s.title && /\p{L}|\d/u.test(l)); s.note = note; if (current()) say(`${spoken} ${s.lines.join('. ')}`); };
+      s.detailPending = onDeviceTable ? 'device' : 'cloud'; paint();
+      (onDeviceTable ? local() : cloud().catch((e) => { if (s.kind !== 'table') throw e; return local(); }))
+        .then((d) => { s.detail = d; if (current()) say(`${d.summary}${d.rows?.length ? ` The data is in a table with ${d.rows.length} rows.` : ''}${d.steps?.length ? ` ${d.steps.length} steps are listed.` : ''}`); })
+        // Neither model produced the structure: the on-device model reads the text of the screen
+        // instead, so the person still gets its contents.
         .catch(async (e) => {
           console.error(e); (window.__errors ||= []).push({ at: performance.now(), turn: 'detail', error: String(e) });
-          try { const body = await readLines(frame.base64, 'device'); count(body.source, frame.bytes); s.lines = body.lines.filter((l) => l !== s.title && /\p{L}|\d/u.test(l)); s.note = 'Could not reach the cloud, so Gemini Nano read the visible text on this device as plain lines.'; if (current()) say(`Could not reach the cloud. Reading plain text on this device: ${s.lines.join('. ')}`); }
-          catch { s.error = 'The cloud description did not arrive. Ask a question or press "Read this screen again".'; }
+          try { await (!onDeviceTable ? plain('Could not reach the cloud, so Gemini Nano read the visible text on this device as plain lines.', 'Could not reach the cloud. Reading plain text on this device:') : plain('Gemini Nano could not build this table, so it read the visible text as plain lines.', 'Reading this table as plain text:')); }
+          catch { s.error = 'Could not describe this screen. Ask a question or press "Read this screen again".'; }
         })
         .finally(() => { s.detailPending = false; if ($('#now')) paint(); });
     }
@@ -162,7 +173,9 @@ async function question(q) {
   const prev = state.screens.length > 1 ? state.screens[state.screens.length - 2].frame : null;
   const block = document.createElement('div'); block.className = 'qa'; block.innerHTML = `<p class="q">${state.screens.length ? `About screen ${state.screens.length}: ` : ''}${esc(q)}</p><p class="a">…</p>`; $('#answers').prepend(block);
   try {
-    const r = await ask(q, frame.base64, prev?.base64, (text) => { block.querySelector('.a').textContent = text; });
+    // What has been read so far goes along as text, so the question can be about any earlier screen.
+    const earlier = state.screens.map((s, i) => [`Screen ${i + 1}: ${s.title || 'Untitled'} (${KIND[s.kind] || 'Screen'})`, ...(s.lines || []), ...(s.detail ? [s.detail.summary, ...(s.detail.rows?.length ? [s.detail.columns.join(' | '), ...s.detail.rows.map((r) => r.join(' | '))] : []), ...(s.detail.steps || [])] : [])].join('\n')).join('\n\n');
+    const r = await ask(q, frame.base64, prev?.base64, (text) => { block.querySelector('.a').textContent = text; }, earlier);
     count(r.source, frame.bytes + (r.source === 'in_cloud' && prev ? prev.bytes : 0));
     block.querySelector('.a').innerHTML = `${badge(r.source)}${esc(r.text)}${r.source === 'on_device' ? ' <span class="stats">You are offline, so the on-device model answered.</span>' : ''}`;
     say(r.text, { interrupt: true }); paint();
