@@ -84,9 +84,9 @@ const DETAIL_SCHEMA = {
   required: ['summary', 'columns', 'rows', 'steps'],
 };
 const DETAIL_PROMPT = 'This is a frame from a screen shared in a video meeting. A blind participant needs its table, chart or diagram as data. Copy numbers exactly as printed; do not round printed values.';
-export async function describeDetail(base64) {
+export async function describeDetail(base64, seconds = 60) {
   const model = getGenerativeModel(ai, { mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams: { model: DEEP_MODEL, generationConfig: { responseMimeType: 'application/json', responseSchema: DETAIL_SCHEMA, thinkingConfig: { thinkingLevel: 'low' } } } }, { timeout: 60000 });
-  const result = await model.generateContent([DETAIL_PROMPT, image(base64)]);
+  const result = await within(model.generateContent([DETAIL_PROMPT, image(base64)]), seconds);
   return { ...parse(result.response.text()), source: 'in_cloud' };
 }
 // Gemini Nano sometimes lists the row labels among the column headers, or leaves out the header of
@@ -110,13 +110,14 @@ export async function describeDetailOnDevice(base64, signal) {
 // frame, the previous frame when there is one, and the text and data Readback has already
 // collected from earlier screens, so a question can reach back ("compare this with the table on
 // screen 3"). Offline the same call falls back to the on-device model, which sees only the current frame.
-export async function ask(question, base64, previous, onText, earlier = '') {
+// deviceOnly: used when the cloud did not answer in time, so the person still gets an answer.
+export async function ask(question, base64, previous, onText, earlier = '', deviceOnly = false) {
   const model = getGenerativeModel(ai, {
-    mode: InferenceMode.PREFER_IN_CLOUD,
+    mode: deviceOnly ? InferenceMode.ONLY_ON_DEVICE : InferenceMode.PREFER_IN_CLOUD,
     inCloudParams: { model: DEEP_MODEL, generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } },
     onDeviceParams: { createOptions: IMAGE_INPUT },
   }, { timeout: 60000 });
-  const online = navigator.onLine;
+  const online = navigator.onLine && !deviceOnly;
   const parts = [`You are helping a blind participant in a video meeting. They cannot see the shared screen. Answer their question about it in one to three plain sentences, with exact numbers and names from the screen. If the screen does not show the answer, say so.${online && previous ? ' The first image is the previous screen and the second image is the current screen.' : ''}${online && earlier ? ` If the question is about an earlier screen, answer from the notes below and say which screen the answer comes from.\n\nNotes from the screens shown so far:\n${earlier}` : ''}\n\nQuestion: ${question}`];
   if (online && previous) parts.push(image(previous));
   parts.push(image(base64));

@@ -5,7 +5,10 @@ import { sampleMeeting } from './sample.js';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main');
-const state = { status: 'checking', speak: true, auto: true, full: true, local: false, where: 'device', screens: [], stats: { samples: 0, device: 0, cloud: 0, keptBytes: 0, sentBytes: 0 }, session: null };
+// In the extension's side panel the app starts with tables kept on the device, and a cloud call
+// that has not answered in twelve seconds is handed to the on-device model.
+const PANEL = new URLSearchParams(location.search).has('panel');
+const state = { status: 'checking', speak: true, auto: true, full: true, local: PANEL, where: 'device', screens: [], stats: { samples: 0, device: 0, cloud: 0, keptBytes: 0, sentBytes: 0 }, session: null };
 const KIND = { text: 'Text', table: 'Table', chart: 'Chart', diagram: 'Diagram', code: 'Code', photo: 'Picture', other: 'Screen' };
 const NEEDS_DETAIL = ['table', 'chart', 'diagram'];
 
@@ -138,7 +141,7 @@ async function onChange({ kind, frame }) {
     if (wantsDetail && !(sameScreen && s.detail)) {
       const whole = (d) => d.rows?.length && d.rows.every((r) => r.length === d.columns.length);
       const local = () => describeDetailOnDevice(frame.base64, signal).then((d) => { count('on_device', frame.bytes); if (!whole(d)) throw new Error('incomplete table'); return d; });
-      const cloud = () => describeDetail(frame.base64).then((d) => { count('in_cloud', frame.bytes); return d; });
+      const cloud = () => describeDetail(frame.base64, PANEL ? 12 : 60).then((d) => { count('in_cloud', frame.bytes); return d; });
       const plain = async (note, spoken) => { const body = await readLines(frame.base64, 'device'); count(body.source, frame.bytes); s.lines = body.lines.filter((l) => l !== s.title && /\p{L}|\d/u.test(l)); s.note = note; if (current()) say(`${spoken} ${s.lines.join('. ')}`); };
       s.detailPending = onDeviceTable ? 'device' : 'cloud'; paint();
       (onDeviceTable ? local() : cloud().catch((e) => { if (s.kind !== 'table') throw e; return local(); }))
@@ -175,9 +178,11 @@ async function question(q) {
   try {
     // What has been read so far goes along as text, so the question can be about any earlier screen.
     const earlier = state.screens.map((s, i) => [`Screen ${i + 1}: ${s.title || 'Untitled'} (${KIND[s.kind] || 'Screen'})`, ...(s.lines || []), ...(s.detail ? [s.detail.summary, ...(s.detail.rows?.length ? [s.detail.columns.join(' | '), ...s.detail.rows.map((r) => r.join(' | '))] : []), ...(s.detail.steps || [])] : [])].join('\n')).join('\n\n');
-    const r = await ask(q, frame.base64, prev?.base64, (text) => { block.querySelector('.a').textContent = text; }, earlier);
+    const show = (text) => { block.querySelector('.a').textContent = text; };
+    const first = ask(q, frame.base64, prev?.base64, show, earlier);
+    const r = await (PANEL ? Promise.race([first, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 12000))]).catch(() => ask(q, frame.base64, null, show, '', true)) : first);
     count(r.source, frame.bytes + (r.source === 'in_cloud' && prev ? prev.bytes : 0));
-    block.querySelector('.a').innerHTML = `${badge(r.source)}${esc(r.text)}${r.source === 'on_device' ? ' <span class="stats">You are offline, so the on-device model answered.</span>' : ''}`;
+    block.querySelector('.a').innerHTML = `${badge(r.source)}${esc(r.text)}${r.source === 'on_device' ? ' <span class="stats">The cloud could not be reached, so the on-device model answered.</span>' : ''}`;
     say(r.text, { interrupt: true }); paint();
   } catch (e) { console.error(e); block.querySelector('.a').innerHTML = '<span class="err">No answer arrived. Check your connection and ask again.</span>'; say('No answer arrived.'); }
 }
